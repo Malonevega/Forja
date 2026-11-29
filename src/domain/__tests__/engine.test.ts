@@ -1,5 +1,10 @@
 import {describe, expect, it} from 'vitest';
 import {
+  generarListaSuperSemanal,
+  generarPlanAlimentacionSemanal,
+  textoCoincideConRestriccion,
+} from '../mealPlanGenerator';
+import {
   calcularMantenimiento,
   calcularPlanNutricionalInicial,
   calcularTMB,
@@ -208,3 +213,127 @@ describe('Motor de Progresión Doble, 1RM y Fatiga', () => {
     expect(pecho?.estado).toBe('optimo');
   });
 });
+
+describe('Generador de Planes de Alimentación por Objetivo', () => {
+  it('genera 7 días con 4 comidas escaladas a los macros del objetivo y lista de súper consolidada', () => {
+    const planVolumen = calcularPlanNutricionalInicial({
+      pesoActualKg: 75,
+      estaturaCm: 175,
+      edad: 30,
+      sexo: 'masculino',
+      nivelActividad: 'oficina_gym',
+      objetivo: 'ganar_musculo',
+      proteinaPorKg: 2.0,
+      deficitPorcentaje: 0,
+      ajusteCaloricoPorcentaje: 8,
+    });
+
+    const planDeficit = calcularPlanNutricionalInicial({
+      pesoActualKg: 75,
+      estaturaCm: 175,
+      edad: 30,
+      sexo: 'masculino',
+      nivelActividad: 'oficina_gym',
+      objetivo: 'perder_grasa',
+      proteinaPorKg: 2.1,
+      deficitPorcentaje: 18,
+      ajusteCaloricoPorcentaje: -18,
+    });
+
+    const diasVolumen = generarPlanAlimentacionSemanal(planVolumen, 'ganar_musculo', []);
+    const diasDeficit = generarPlanAlimentacionSemanal(planDeficit, 'perder_grasa', []);
+
+    expect(diasVolumen).toHaveLength(7);
+    expect(diasVolumen[0].comidas).toHaveLength(4);
+    expect(diasVolumen[0].esDiaEntreno).toBe(true);
+    expect(diasVolumen[5].esDiaEntreno).toBe(false);
+
+    // El menú de ganar músculo tiene significativamente más calorías que el de perder grasa
+    expect(diasVolumen[0].totalesPlan.calorias).toBeGreaterThan(diasDeficit[0].totalesPlan.calorias + 400);
+
+    // La lista de súper consolida proteínas, carbohidratos, grasas y verduras
+    const lista = generarListaSuperSemanal(diasDeficit);
+    expect(lista.length).toBeGreaterThan(5);
+    expect(lista.every((item) => item.totalGramos > 0)).toBe(true);
+  });
+
+  it('respeta restricciones digestivas y de salud combinadas en menú regional de México', () => {
+    const plan = calcularPlanNutricionalInicial({
+      pesoActualKg: 64,
+      estaturaCm: 162,
+      edad: 32,
+      sexo: 'femenino',
+      nivelActividad: 'oficina_gym',
+      objetivo: 'bajar_peso',
+      proteinaPorKg: 2.0,
+      deficitPorcentaje: 15,
+      ajusteCaloricoPorcentaje: -15,
+    });
+
+    const diasSeguros = generarPlanAlimentacionSemanal(plan, 'bajar_peso', [], {}, [
+      'sin_lactosa',
+      'sin_gluten',
+      'bajo_fodmap',
+      'gastritis_reflujo',
+      'sin_frutos_secos',
+      'sin_carne_roja',
+    ]);
+
+    expect(diasSeguros).toHaveLength(7);
+    const textosIngredientes = diasSeguros.flatMap((d) =>
+      d.comidas.flatMap((c) => [
+        c.nombrePlatillo.toLowerCase(),
+        ...c.ingredientes.map((i) => i.nombre.toLowerCase()),
+      ]),
+    );
+
+    const prohibidos = ['yogur', 'panela', 'whey', 'frijol', 'pan de caja', 'avena', 'almendra', 'cacahuate', 'bistec', 'molida', 'chile', 'cebolla'];
+    for (const palabra of prohibidos) {
+      expect(textosIngredientes.some((t) => t.includes(palabra))).toBe(false);
+    }
+  });
+
+  it('excluye restricciones escritas por texto (con prefijos, acentos y sinónimos) en el menú semanal', () => {
+    expect(textoCoincideConRestriccion('Claras con huevo entero a la mexicana', ['sin huevo'])).toBe(
+      true,
+    );
+    expect(textoCoincideConRestriccion('Filete de tilapia a la plancha', ['alergia al pescado'])).toBe(
+      true,
+    );
+    expect(textoCoincideConRestriccion('Licuado con plátano maduro', ['platano'])).toBe(true);
+
+    const plan = calcularPlanNutricionalInicial({
+      pesoActualKg: 78,
+      estaturaCm: 175,
+      edad: 31,
+      sexo: 'masculino',
+      nivelActividad: 'oficina_gym',
+      objetivo: 'recomposicion',
+      proteinaPorKg: 2.0,
+      deficitPorcentaje: 12,
+      ajusteCaloricoPorcentaje: -12,
+    });
+
+    const diasPersonalizados = generarPlanAlimentacionSemanal(
+      plan,
+      'recomposicion',
+      [],
+      {},
+      ['sin_lactosa'],
+      ['sin huevo', 'aguacate', 'plátano'],
+    );
+
+    expect(diasPersonalizados).toHaveLength(7);
+    const textos = diasPersonalizados.flatMap((d) =>
+      d.comidas.flatMap((c) => [
+        c.nombrePlatillo.toLowerCase(),
+        ...c.ingredientes.map((i) => i.nombre.toLowerCase()),
+      ]),
+    );
+
+    for (const prohibido of ['huevo', 'claras', 'aguacate', 'plátano', 'platano']) {
+      expect(textos.some((t) => t.includes(prohibido))).toBe(false);
+    }
+  });
+});
+

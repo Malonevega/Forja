@@ -35,6 +35,17 @@ export type ObjetivoPrograma =
   | 'ganar_musculo'
   | 'mantener';
 
+export type RestriccionAlimentaria =
+  | 'sin_lactosa'
+  | 'sin_gluten'
+  | 'bajo_fodmap'
+  | 'gastritis_reflujo'
+  | 'sin_mariscos_pescado'
+  | 'sin_carne_roja'
+  | 'sin_frutos_secos'
+  | 'bajo_sodio'
+  | 'control_glucemico';
+
 export interface PerfilUsuario {
   id: 'principal';
   nombre: string;
@@ -48,6 +59,8 @@ export interface PerfilUsuario {
   nivelActividad: NivelActividad;
   lesionesOMolestias: string;
   objetivo: ObjetivoPrograma;
+  restriccionesAlimentarias?: RestriccionAlimentaria[];
+  restriccionesPersonalizadas?: string[];
   proteinaPorKg: number; // 1.8 a 2.2
   deficitPorcentaje: number; // Magnitud del déficit (10-25) cuando el objetivo es déficit
   ajusteCaloricoPorcentaje?: number; // Con signo: negativo = déficit, positivo = superávit, 0 = mantenimiento
@@ -177,6 +190,9 @@ export interface Alimento {
   id: string;
   nombre: string;
   porcionG: number;
+  unidadEtiqueta?: string;
+  categoria?: 'proteina' | 'carbohidrato' | 'grasa' | 'verdura' | 'fruta' | 'lacteo' | 'otro';
+  incompatibleCon?: RestriccionAlimentaria[];
   calorias: number;
   proteinaG: number;
   carbohidratosG: number;

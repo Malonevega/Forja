@@ -3,6 +3,7 @@ import {Bell, Edit3, ShieldAlert, Volume2} from 'lucide-react';
 import {useState} from 'react';
 import {PWAInstallButton} from '../components/PWAInstallButton';
 import {db} from '../data/db';
+import {RESTRICCIONES_ALIMENTARIAS} from '../domain/mealPlanGenerator';
 import {
   calcularPlanNutricionalInicial,
   formatearEtiquetaAjusteCalorico,
@@ -152,6 +153,20 @@ export function SettingsView({perfil, onEditarPerfil}: SettingsViewProps) {
               </p>
             </div>
           </div>
+
+          {((perfil.restriccionesAlimentarias && perfil.restriccionesAlimentarias.length > 0) ||
+            (perfil.restriccionesPersonalizadas &&
+              perfil.restriccionesPersonalizadas.length > 0)) && (
+            <div className="mt-3 rounded-xl bg-[#0A0B0E] p-3 text-xs text-[#D1D5DB]">
+              <span className="font-semibold text-[#9CA3AF]">Restricciones alimentarias:</span>{' '}
+              {[
+                ...(perfil.restriccionesAlimentarias ?? [])
+                  .map((r) => RESTRICCIONES_ALIMENTARIAS[r]?.tituloCorto)
+                  .filter(Boolean),
+                ...(perfil.restriccionesPersonalizadas ?? []),
+              ].join(' · ')}
+            </div>
+          )}
 
           {perfil.lesionesOMolestias && (
             <div className="mt-3 rounded-xl bg-[#0A0B0E] p-3 text-xs text-[#D1D5DB]">
@@ -311,9 +326,11 @@ export function SettingsView({perfil, onEditarPerfil}: SettingsViewProps) {
               <span>Fase 2 · Gráficas, mediciones y CSV/JSON</span>
               <span>Próxima</span>
             </li>
-            <li className="flex items-center justify-between rounded-lg bg-[#0A0B0E] px-3 py-2 text-[#9CA3AF]">
-              <span>Fase 3 · Nutrición, comidas y recetas</span>
-              <span>Planificada</span>
+            <li className="flex items-center justify-between rounded-lg bg-[#0A0B0E] px-3 py-2">
+              <span className="font-semibold text-[#F4F5F7]">
+                Planes de alimentación por objetivo y diario
+              </span>
+              <span className="font-semibold text-amber-400">Activa</span>
             </li>
             <li className="flex items-center justify-between rounded-lg bg-[#0A0B0E] px-3 py-2 text-[#9CA3AF]">
               <span>Fase 4 y 5 · Claude API y revisión semanal</span>

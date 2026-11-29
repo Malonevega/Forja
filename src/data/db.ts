@@ -13,6 +13,7 @@ import type {
   SerieRegistrada,
   SesionEntrenamiento,
 } from '../domain/types';
+import {ALIMENTOS_SEMILLA} from './seedFoods';
 import {EJERCICIOS_SEMILLA} from './seedExercises';
 import {PLANTILLAS_SEMILLA} from './seedTemplates';
 
@@ -48,7 +49,8 @@ export class ForjaDatabase extends Dexie {
 export const db = new ForjaDatabase();
 
 /**
- * Siembra la biblioteca original y la división semanal de 5 días si la base local está vacía.
+ * Siembra la biblioteca original, la división semanal de 5 días y los alimentos base
+ * si la base local está vacía.
  */
 export async function inicializarBaseDeDatos(): Promise<void> {
   const ejerciciosCount = await db.ejercicios.count();
@@ -59,6 +61,20 @@ export async function inicializarBaseDeDatos(): Promise<void> {
   const plantillasCount = await db.plantillas.count();
   if (plantillasCount === 0) {
     await db.plantillas.bulkPut(PLANTILLAS_SEMILLA);
+  }
+
+  const alimentosExistentes = await db.alimentos.toArray();
+  const existentesPorId = new Map(alimentosExistentes.map((a) => [a.id, a]));
+  const alimentosASincronizar = ALIMENTOS_SEMILLA.filter((semilla) => {
+    const actual = existentesPorId.get(semilla.id);
+    return !actual || actual.incompatibleCon === undefined;
+  }).map((semilla) => {
+    const actual = existentesPorId.get(semilla.id);
+    return actual ? {...semilla, esFavorito: actual.esFavorito} : semilla;
+  });
+
+  if (alimentosASincronizar.length > 0) {
+    await db.alimentos.bulkPut(alimentosASincronizar);
   }
 }
 

@@ -1,21 +1,23 @@
 import {useLiveQuery} from 'dexie-react-hooks';
-import {CalendarDays, Dumbbell, LayoutGrid, Settings} from 'lucide-react';
+import {CalendarDays, Dumbbell, LayoutGrid, Settings, UtensilsCrossed} from 'lucide-react';
 import {useEffect, useState} from 'react';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {PWAInstallButton} from './components/PWAInstallButton';
 import {db, inicializarBaseDeDatos} from './data/db';
 import type {PerfilUsuario, SesionEntrenamiento} from './domain/types';
 import {ActiveWorkoutView} from './views/ActiveWorkoutView';
+import {NutritionView} from './views/NutritionView';
 import {OnboardingView} from './views/OnboardingView';
 import {RoutinesView} from './views/RoutinesView';
 import {SettingsView} from './views/SettingsView';
 import {TodayView} from './views/TodayView';
 
-type TabId = 'hoy' | 'entrenar' | 'rutinas' | 'ajustes';
+type TabId = 'hoy' | 'entrenar' | 'nutricion' | 'rutinas' | 'ajustes';
 
 const NAV_ITEMS: {id: TabId; label: string; icon: typeof CalendarDays}[] = [
   {id: 'hoy', label: 'Hoy', icon: CalendarDays},
   {id: 'entrenar', label: 'Entrenar', icon: Dumbbell},
+  {id: 'nutricion', label: 'Dieta', icon: UtensilsCrossed},
   {id: 'rutinas', label: 'Rutinas', icon: LayoutGrid},
   {id: 'ajustes', label: 'Ajustes', icon: Settings},
 ];
@@ -196,6 +198,7 @@ function AppShell({
             sesionEnCurso={sesionEnCurso}
             onIrAEntrenar={() => setTabActiva('entrenar')}
             onIrARutinas={() => setTabActiva('rutinas')}
+            onIrANutricion={() => setTabActiva('nutricion')}
           />
         )}
         {tabActiva === 'entrenar' && (
@@ -205,6 +208,7 @@ function AppShell({
             onVolverAHoy={() => setTabActiva('hoy')}
           />
         )}
+        {tabActiva === 'nutricion' && <NutritionView perfil={perfil} />}
         {tabActiva === 'rutinas' && <RoutinesView />}
         {tabActiva === 'ajustes' && (
           <SettingsView perfil={perfil} onEditarPerfil={() => setEditandoPerfil(true)} />
@@ -216,7 +220,7 @@ function AppShell({
         aria-label="Navegación móvil"
         className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#262A36] bg-[#13151B]/95 backdrop-blur-md lg:hidden"
       >
-        <div className="grid h-16 grid-cols-4 items-center pb-safe">
+        <div className="grid h-16 grid-cols-5 items-center pb-safe">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const activo = tabActiva === item.id;

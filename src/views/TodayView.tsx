@@ -1,7 +1,7 @@
 import {useLiveQuery} from 'dexie-react-hooks';
 import {Calendar, CheckCircle2, ChevronRight, Dumbbell, Play, RotateCcw} from 'lucide-react';
 import {useMemo, useState} from 'react';
-import {db, diaSemanaHoy, iniciarSesionDesdePlantilla} from '../data/db';
+import {db, diaSemanaHoy, fechaHoyISO, iniciarSesionDesdePlantilla} from '../data/db';
 import {
   formatearEtiquetaAjusteCalorico,
   obtenerConfigObjetivo,
@@ -24,6 +24,7 @@ interface TodayViewProps {
   sesionEnCurso?: SesionEntrenamiento;
   onIrAEntrenar: () => void;
   onIrARutinas: () => void;
+  onIrANutricion: () => void;
 }
 
 export function TodayView({
@@ -31,8 +32,10 @@ export function TodayView({
   sesionEnCurso,
   onIrAEntrenar,
   onIrARutinas,
+  onIrANutricion,
 }: TodayViewProps) {
   const hoyDia = diaSemanaHoy();
+  const hoyISO = fechaHoyISO();
   const [diaSeleccionado, setDiaSeleccionado] = useState<number>(hoyDia);
   const [iniciando, setIniciando] = useState(false);
   const [sesionDetalleId, setSesionDetalleId] = useState<string | null>(null);
@@ -46,6 +49,22 @@ export function TodayView({
       [],
     ) ?? [];
   const todasLasSeries = useLiveQuery(() => db.series.toArray(), []) ?? [];
+  const comidasHoy =
+    useLiveQuery(() => db.comidas.where('fechaISO').equals(hoyISO).toArray(), [hoyISO]) ?? [];
+
+  const consumidoHoy = useMemo(
+    () =>
+      comidasHoy.reduce(
+        (acc, c) => ({
+          calorias: acc.calorias + c.calorias,
+          proteinaG: acc.proteinaG + c.proteinaG,
+          carbohidratosG: acc.carbohidratosG + c.carbohidratosG,
+          grasasG: acc.grasasG + c.grasasG,
+        }),
+        {calorias: 0, proteinaG: 0, carbohidratosG: 0, grasasG: 0},
+      ),
+    [comidasHoy],
+  );
 
   const ejerciciosMap = useMemo(() => {
     const map: Record<string, Ejercicio> = {};
@@ -336,32 +355,43 @@ export function TodayView({
                   <div className="rounded-xl bg-[#0A0B0E] p-3">
                     <p className="text-xs text-[#9CA3AF]">Proteína</p>
                     <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[#F4F5F7]">
-                      {macrosHoy.proteinaG} g
+                      {Math.max(0, macrosHoy.proteinaG - consumidoHoy.proteinaG)} g
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#6B7280]">
-                      ~{macrosHoy.proteinaPorComidaG} g / toma
+                    <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#6B7280]">
+                      {consumidoHoy.proteinaG}/{macrosHoy.proteinaG} g
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#0A0B0E] p-3">
                     <p className="text-xs text-[#9CA3AF]">Carbos</p>
                     <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[#F4F5F7]">
-                      {macrosHoy.carbohidratosG} g
+                      {Math.max(0, macrosHoy.carbohidratosG - consumidoHoy.carbohidratosG)} g
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#6B7280]">
-                      {esDiaEntreno ? 'Priorizar peri-entreno' : 'Moderados'}
+                    <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#6B7280]">
+                      {consumidoHoy.carbohidratosG}/{macrosHoy.carbohidratosG} g
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#0A0B0E] p-3">
                     <p className="text-xs text-[#9CA3AF]">Grasas</p>
                     <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[#F4F5F7]">
-                      {macrosHoy.grasasG} g
+                      {Math.max(0, macrosHoy.grasasG - consumidoHoy.grasasG)} g
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#6B7280]">Mín. hormonal</p>
+                    <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#6B7280]">
+                      {consumidoHoy.grasasG}/{macrosHoy.grasasG} g
+                    </p>
                   </div>
                 </div>
-                <p className="mt-3 text-xs text-[#6B7280]">
-                  El registro interactivo de comidas y alimentos se habilitará en la Fase 3.
-                </p>
+                <div className="mt-3 flex items-center justify-between gap-2 text-xs text-[#9CA3AF]">
+                  <span className="font-mono tabular-nums">
+                    Restantes hoy: {Math.max(0, macrosHoy.calorias - consumidoHoy.calorias)} kcal
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onIrANutricion}
+                    className="min-h-[38px] whitespace-nowrap rounded-lg border border-[#262A36] bg-[#1B1E27] px-3 text-xs font-semibold text-amber-400 hover:border-amber-500/50"
+                  >
+                    Ver plan de comidas
+                  </button>
+                </div>
               </>
             ) : null}
           </section>
