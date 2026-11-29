@@ -1,0 +1,6 @@
+{
+  "name": "FORJA — Recomposición Corporal",
+  "description": "App móvil personal y offline para gestionar entrenamiento avanzado de 5 días, progresión doble, nutrición y recomposición corporal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
